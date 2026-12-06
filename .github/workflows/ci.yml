@@ -11,8 +11,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Only first attempts of push / PR runs share the queue. Manual runs and re-runs never deploy a
+  # newer commit, so each gets its own group and cannot replace a pending push run on main
+  # (GitHub replaces pending runs in a group even without cancel-in-progress).
+  group: ci-${{ github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.run_attempt != '1') && github.run_id || 'queue' }}
+  # Cancel superseded PR runs only: a newer push to main must not cancel a production deploy
+  # half-way (deploy-vercel skips commits that are no longer the tip of main by itself).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Public repo: GitHub-hosted runners. A private copy of this starter must move these jobs to the
 # self-hosted runners (CI hosting policy) and run the design floor locally until the runner image
@@ -35,3 +40,40 @@ jobs:
     uses: bookchaowalit/platform-ci-workflows/.github/workflows/design-floor.yml@df695c12bdc6822587877d5fe55d3af31d5f66db # v1.5.11
     with:
       build-command: NEXT_TELEMETRY_DISABLED=1 npm run build
+
+  # Production deploy after all three jobs pass on a push to main (owner decision 2026-11-28,
+  # web-starter G2 / platform-ci-workflows G1). Vercel's own Git deploys of main are off in
+  # vercel.json, so this job is the only way main reaches production. It stays skipped until the
+  # repository sets CD_DEPLOY=true plus the variables and the secret listed in README "Deploy".
+  # Fails before anything is deployed when CD_DEPLOY is on but the settings it needs are missing.
+  deploy-config:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CD_DEPLOY == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check deploy settings
+        env:
+          PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          HAS_TOKEN: ${{ secrets.VERCEL_TOKEN != '' }}
+        run: |
+          missing=""
+          [ -n "$PROJECT_ID" ] || missing="$missing VERCEL_PROJECT_ID"
+          case "$PRODUCTION_URL" in https://*) ;; *) missing="$missing PRODUCTION_URL(https)" ;; esac
+          [ "$HAS_TOKEN" = true ] || missing="$missing VERCEL_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::error title=Deploy settings missing::CD_DEPLOY is true but these are not set:$missing (README Deploy)"
+            exit 1
+          fi
+
+  deploy:
+    needs: [web, security, design-floor, deploy-config]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CD_DEPLOY == 'true'
+    uses: bookchaowalit/platform-ci-workflows/.github/workflows/deploy-vercel.yml@493a7f5c322219e61245cf17f1fa34de2c35a22b # v1.6.6
+    with:
+      project-id: ${{ vars.VERCEL_PROJECT_ID }}
+      team-id: ${{ vars.VERCEL_TEAM_ID }}
+      health-url: ${{ vars.PRODUCTION_URL }}
+      health-expect: ${{ vars.HEALTH_EXPECT }}
+    secrets:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
