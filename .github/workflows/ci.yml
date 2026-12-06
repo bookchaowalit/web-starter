@@ -25,7 +25,7 @@ concurrency:
 jobs:
   # Shared Node CI: npm ci, lint, typecheck, Vitest with a line-coverage gate, then the build.
   web:
-    uses: bookchaowalit/platform-ci-workflows/.github/workflows/ci-node.yml@87dc5e1c7e0416886a6371d5a101bb2ccba38edd # v1.1.1
+    uses: bookchaowalit/platform-ci-workflows/.github/workflows/ci-node.yml@493a7f5c322219e61245cf17f1fa34de2c35a22b # v1.6.6
     with:
       require-tests: true
       coverage-threshold: "80"
@@ -37,7 +37,7 @@ jobs:
 
   # ADR-0007 design floor (12 rules, 5 widths) on the static export in out/.
   design-floor:
-    uses: bookchaowalit/platform-ci-workflows/.github/workflows/design-floor.yml@df695c12bdc6822587877d5fe55d3af31d5f66db # v1.5.11
+    uses: bookchaowalit/platform-ci-workflows/.github/workflows/design-floor.yml@493a7f5c322219e61245cf17f1fa34de2c35a22b # v1.6.6
     with:
       build-command: NEXT_TELEMETRY_DISABLED=1 npm run build
 

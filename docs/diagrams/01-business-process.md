@@ -39,7 +39,7 @@ Sources: `README.md` §Start a new app, §Deploy, §Legal kit, §Checks, `.githu
 
 ข้อเท็จจริงจากโค้ด:
 
-- `ci.yml` pin `ci-node.yml` ที่ `v1.1.1`, `security.yml` ที่ `v1.6.6`, `design-floor.yml` ที่ `v1.5.11`
+- `ci.yml` pin reusable workflow ทั้งสี่ตัว (`ci-node`, `security`, `design-floor`, `deploy-vercel`) ที่ `v1.6.6` (`493a7f5`) (G1, 2026-12-06); ไฟล์ `ci-node.yml` และ `design-floor.yml` ที่ v1.6.6 เหมือนกับ pin เดิม (v1.1.1, v1.5.11) ทุกไบต์ และ checker ของ design floor pin แยกด้วย `FLOOR_REF` ในไฟล์นั้น จึงไม่มีพฤติกรรมเปลี่ยน
 - production deploy อยู่ใน `ci.yml` job `deploy` (`deploy-vercel.yml` v1.6.6) ซึ่ง `needs: [web, security, design-floor]` และรันเฉพาะ push เข้า `main` ที่ตั้ง `vars.CD_DEPLOY == 'true'`; `vercel.json` ปิด Git auto-deploy ของ `main` ส่วน branch อื่นยังได้ preview ตามปกติ (G2, 2026-12-06)
 - repo `web-starter` เองไม่มี Vercel project, deployment, secret หรือ variable (ตรวจ GitHub API 2026-12-06) job `deploy` จึง skip เสมอใน repo นี้
 - `concurrency` ยกเลิก run เก่าเฉพาะ PR: push ใหม่เข้า `main` ไม่ตัด deploy ที่กำลังรัน
@@ -56,7 +56,7 @@ Sources: `README.md` §Start a new app, §Deploy, §Legal kit, §Checks, `.githu
 
 แอปใหม่ทุกตัวที่สร้างจาก template ได้ของสามอย่างนี้ตั้งแต่ commit แรก:
 
-1. **Reusable CI pin ที่ release เดียว `v1.6.6`**: `ci-node.yml`, `security.yml`, `design-floor.yml` และ `deploy-vercel.yml` ชี้ commit `493a7f5` (v1.6.6) ทั้งหมด วันนี้ `ci-node` ยังอยู่ `v1.1.1` และ `design-floor` อยู่ `v1.5.11` แต่ `git diff` ของสองไฟล์นี้ถึง v1.6.6 ว่าง จึงย้ายได้โดยพฤติกรรมไม่เปลี่ยน ผลคืออ่านและอัปเกรดทีเดียวทั้งชุด; Renovate / Dependabot เสนอ release ถัดไปเป็น PR เดียว
+1. **Reusable CI pin ที่ release เดียว `v1.6.6`** (**ทำแล้ว 2026-12-06**): `ci-node.yml`, `security.yml`, `design-floor.yml` และ `deploy-vercel.yml` ชี้ commit `493a7f5` (v1.6.6) ทั้งหมด เดิม `ci-node` อยู่ `v1.1.1` และ `design-floor` อยู่ `v1.5.11` แต่ `git diff` ของสองไฟล์นี้ถึง v1.6.6 ว่าง จึงย้ายโดยพฤติกรรมไม่เปลี่ยน ผลคืออ่านและอัปเกรดทีเดียวทั้งชุด; Renovate / Dependabot เสนอ release ถัดไปเป็น PR เดียว
 2. **ขั้น deploy-smoke**: production deploy ผ่าน job `deploy` หลังสาม job ผ่าน แล้ว smoke `PRODUCTION_URL` (2xx และ `HEALTH_EXPECT` ถ้าตั้ง) ล้ม = job แดงพร้อมคำสั่ง rollback (**ทำแล้วใน G2**; แอปเปิดใช้ด้วย `CD_DEPLOY=true`)
 3. **Design floor 12/12**: ทุก route ใน `design-floor.json` ผ่านครบ 12 กฎที่ 5 ความกว้าง ทั้งใน CI และในเครื่อง; route ใหม่ที่ไม่อยู่ใน `design-floor.json` ถือว่าไม่ผ่าน (template วันนี้ผ่าน 12/12 แล้ว เป้าคือรักษาไว้และให้แอปลูกเริ่มที่ 12/12)
 
@@ -82,7 +82,7 @@ flowchart TD
 
 | ID | As-Is → To-Be | Status | Owner | Evidence |
 |---|---|---|---|---|
-| G1 | ไม่มี To-Be ที่เขียนไว้สำหรับตัว starter (เช่น เวอร์ชัน workflow ที่ต้อง pin, ขั้น deploy-smoke, legal sign-off) → owner กำหนด To-Be; owner ตัดสิน 2026-11-28: claude ร่าง To-Be (pin reusable CI ที่ v1.6.6, ขั้น deploy-smoke, design floor 12/12) แล้ว owner อนุมัติ; owner อนุมัติร่าง 2026-12-06 (§To-Be); เหลือ pin ทุก workflow ที่ v1.6.6 และแอปทดลองตามเกณฑ์ยอมรับ | todo | claude | `PRODUCT.md` (แม่แบบ); ไม่มี `specs/` หรือ `docs/adr/` |
+| G1 | ไม่มี To-Be ที่เขียนไว้สำหรับตัว starter (เช่น เวอร์ชัน workflow ที่ต้อง pin, ขั้น deploy-smoke, legal sign-off) → owner กำหนด To-Be; owner ตัดสิน 2026-11-28: claude ร่าง To-Be (pin reusable CI ที่ v1.6.6, ขั้น deploy-smoke, design floor 12/12) แล้ว owner อนุมัติ; owner อนุมัติร่าง 2026-12-06 (§To-Be); pin ทุก workflow ที่ v1.6.6 แล้ว 2026-12-06; เหลือแอปทดลองหนึ่งตัวตามเกณฑ์ยอมรับ (deploy READY + smoke ผ่าน, design floor 12/12) | doing | claude | `PRODUCT.md` (แม่แบบ); ไม่มี `specs/` หรือ `docs/adr/` |
 | G2 | Vercel deploy เมื่อ push โดยไม่รอ CI → ให้ production deploy รอ `ci.yml` ผ่านหรือไม่ (เช่น ตั้งให้ Vercel รอ check); owner ตัดสิน 2026-11-28: ใช่ เฉพาะ template (แอปเดิมไม่เปลี่ยน): ใช้ `deploy-vercel.yml` ของ platform-ci-workflows (G1 ที่นั่น) ให้ deploy หลังทั้งสาม job ใน `ci.yml` (`web`, `security`, `design-floor`) ผ่านบน push เข้า `main` (ตัวอย่าง caller ใน `deploy-vercel.yml` รอแค่ `web` กับ `security`); ก่อนใช้ต้องปิด Vercel Git auto-deploy ของ `main` (`git.deploymentEnabled.main: false` ใน `vercel.json`) ไม่งั้น push เข้า `main` ยัง deploy ก่อน CI ผ่านและอาจ deploy ซ้ำ | done | claude | `.github/workflows/ci.yml` job `deploy`; `vercel.json`; `README.md` §Deploy (inputs + secret) (2026-12-06) |
 | G3 | As-Is ลากลูกศรจาก `push / PR to main` ไป Vercel ทั้งที่ PR เริ่มแค่ CI ส่วน production deploy มาจาก push เข้า `main` → แยกสองทางเมื่อแก้ diagram ครั้งถัดไป (Codex review 2026-11-28, จดไว้แทนการวาดใหม่ตามที่ owner สั่ง) | done | claude | `.github/workflows/ci.yml`; `README.md:24`; As-Is แยก PR (CI + preview) กับ push เข้า `main` (CI → deploy job) แล้ว 2026-12-06 |
 | G4 | As-Is มีทางจาก push ไป Vercel deploy โดยไม่บอกว่าต้อง import repo เข้า Vercel ก่อน (README ขั้น 7) → ระบุเงื่อนไขบนลูกศร (Codex review 2026-11-28, จดไว้แทนการวาดใหม่ตามที่ owner สั่ง) | done | claude | `README.md:24`; ลูกศร preview ระบุ "repo imported into Vercel (README step 7)" แล้ว 2026-12-06 |
@@ -92,5 +92,4 @@ flowchart TD
 ## Open questions
 
 - ถ้อยคำ baseline ของ starter เองใน `lib/legal.ts` owner sign off แล้วหรือไม่ (ไฟล์เขียนว่า "the owner signs off the wording"; แยกจากการ sign off ถ้อยคำของแต่ละแอปในแผนภาพ) [ต้องยืนยัน]
-- `ci-node.yml` ยัง pin `v1.1.1` ขณะที่ workflow อื่นอยู่ `v1.6.x`: ร่าง To-Be เสนอ pin ทั้งหมดที่ v1.6.6 (รอ owner อนุมัติ G1)
 - private repo จะรัน design floor ใน CI ได้เมื่อ runner image มี library ของ Chromium (ดู platform-ci-workflows `README.md` §Design floor)
