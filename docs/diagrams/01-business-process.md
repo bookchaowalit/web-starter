@@ -50,9 +50,9 @@ Sources: `README.md` §Start a new app, §Deploy, §Legal kit, §Checks, `.githu
 - `design-floor.json` ใช้ `"floor": "1.0.0"` และ `target.static: out`
 - README §Private repo: private repo ต้องรัน design floor ในเครื่อง เพราะ self-hosted runner ยังไม่มี library ของ Chromium
 
-## To-Be (ร่าง, รอ owner อนุมัติ: G1)
+## To-Be (owner อนุมัติ 2026-12-06: G1)
 
-> **Draft ready, owner to approve.** claude ร่างตาม owner decision 2026-11-28; ยังไม่ใช่ To-Be ที่อนุมัติ ห้ามลงมือส่วนที่ยังไม่ทำจนกว่า owner อนุมัติ
+> **Approved by the owner 2026-12-06.** ร่างตาม owner decision 2026-11-28; ส่วนที่ยังไม่ทำ (pin ทุก workflow ที่ v1.6.6, แอปทดลองหนึ่งตัวตามเกณฑ์ยอมรับ) ลงมือได้
 
 แอปใหม่ทุกตัวที่สร้างจาก template ได้ของสามอย่างนี้ตั้งแต่ commit แรก:
 
@@ -74,7 +74,7 @@ flowchart TD
   SMOKE -->|yes| LIVE["production = this commit"]
 ```
 
-เกณฑ์ยอมรับ (เมื่อ owner อนุมัติ): `ci.yml` มี `uses:` ทุกตัวที่ `@493a7f5…` (v1.6.6); แอปทดลองหนึ่งตัวจาก template push เข้า `main` แล้วเห็น job `deploy` READY + smoke ผ่าน; design-floor report 12/12 ทุก route
+เกณฑ์ยอมรับ: `ci.yml` มี `uses:` ทุกตัวที่ `@493a7f5…` (v1.6.6); แอปทดลองหนึ่งตัวจาก template push เข้า `main` แล้วเห็น job `deploy` READY + smoke ผ่าน; design-floor report 12/12 ทุก route
 
 ยังไม่ร่างในนี้: legal sign-off ของถ้อยคำ baseline (Open questions)
 
@@ -82,7 +82,7 @@ flowchart TD
 
 | ID | As-Is → To-Be | Status | Owner | Evidence |
 |---|---|---|---|---|
-| G1 | ไม่มี To-Be ที่เขียนไว้สำหรับตัว starter (เช่น เวอร์ชัน workflow ที่ต้อง pin, ขั้น deploy-smoke, legal sign-off) → owner กำหนด To-Be; owner ตัดสิน 2026-11-28: claude ร่าง To-Be (pin reusable CI ที่ v1.6.6, ขั้น deploy-smoke, design floor 12/12) แล้ว owner อนุมัติ; draft ready, owner to approve (2026-12-06, §To-Be) | todo | claude | `PRODUCT.md` (แม่แบบ); ไม่มี `specs/` หรือ `docs/adr/` |
+| G1 | ไม่มี To-Be ที่เขียนไว้สำหรับตัว starter (เช่น เวอร์ชัน workflow ที่ต้อง pin, ขั้น deploy-smoke, legal sign-off) → owner กำหนด To-Be; owner ตัดสิน 2026-11-28: claude ร่าง To-Be (pin reusable CI ที่ v1.6.6, ขั้น deploy-smoke, design floor 12/12) แล้ว owner อนุมัติ; owner อนุมัติร่าง 2026-12-06 (§To-Be); เหลือ pin ทุก workflow ที่ v1.6.6 และแอปทดลองตามเกณฑ์ยอมรับ | todo | claude | `PRODUCT.md` (แม่แบบ); ไม่มี `specs/` หรือ `docs/adr/` |
 | G2 | Vercel deploy เมื่อ push โดยไม่รอ CI → ให้ production deploy รอ `ci.yml` ผ่านหรือไม่ (เช่น ตั้งให้ Vercel รอ check); owner ตัดสิน 2026-11-28: ใช่ เฉพาะ template (แอปเดิมไม่เปลี่ยน): ใช้ `deploy-vercel.yml` ของ platform-ci-workflows (G1 ที่นั่น) ให้ deploy หลังทั้งสาม job ใน `ci.yml` (`web`, `security`, `design-floor`) ผ่านบน push เข้า `main` (ตัวอย่าง caller ใน `deploy-vercel.yml` รอแค่ `web` กับ `security`); ก่อนใช้ต้องปิด Vercel Git auto-deploy ของ `main` (`git.deploymentEnabled.main: false` ใน `vercel.json`) ไม่งั้น push เข้า `main` ยัง deploy ก่อน CI ผ่านและอาจ deploy ซ้ำ | done | claude | `.github/workflows/ci.yml` job `deploy`; `vercel.json`; `README.md` §Deploy (inputs + secret) (2026-12-06) |
 | G3 | As-Is ลากลูกศรจาก `push / PR to main` ไป Vercel ทั้งที่ PR เริ่มแค่ CI ส่วน production deploy มาจาก push เข้า `main` → แยกสองทางเมื่อแก้ diagram ครั้งถัดไป (Codex review 2026-11-28, จดไว้แทนการวาดใหม่ตามที่ owner สั่ง) | done | claude | `.github/workflows/ci.yml`; `README.md:24`; As-Is แยก PR (CI + preview) กับ push เข้า `main` (CI → deploy job) แล้ว 2026-12-06 |
 | G4 | As-Is มีทางจาก push ไป Vercel deploy โดยไม่บอกว่าต้อง import repo เข้า Vercel ก่อน (README ขั้น 7) → ระบุเงื่อนไขบนลูกศร (Codex review 2026-11-28, จดไว้แทนการวาดใหม่ตามที่ owner สั่ง) | done | claude | `README.md:24`; ลูกศร preview ระบุ "repo imported into Vercel (README step 7)" แล้ว 2026-12-06 |
