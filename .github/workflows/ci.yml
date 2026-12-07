@@ -25,7 +25,7 @@ concurrency:
 jobs:
   # Shared Node CI: npm ci, lint, typecheck, Vitest with a line-coverage gate, then the build.
   web:
-    uses: bookchaowalit/platform-ci-workflows/.github/workflows/ci-node.yml@493a7f5c322219e61245cf17f1fa34de2c35a22b # v1.6.6
+    uses: bookchaowalit/platform-ci-workflows/.github/workflows/ci-node.yml@3c5e72882cb0f65269df2903d38c891004f2cdd9 # v1.6.11
     with:
       require-tests: true
       coverage-threshold: "80"
@@ -33,11 +33,11 @@ jobs:
 
   # Shared security scan: gitleaks, Semgrep, OSV-Scanner, Trivy.
   security:
-    uses: bookchaowalit/platform-ci-workflows/.github/workflows/security.yml@493a7f5c322219e61245cf17f1fa34de2c35a22b # v1.6.6
+    uses: bookchaowalit/platform-ci-workflows/.github/workflows/security.yml@3c5e72882cb0f65269df2903d38c891004f2cdd9 # v1.6.11
 
   # ADR-0007 design floor (12 rules, 5 widths) on the static export in out/.
   design-floor:
-    uses: bookchaowalit/platform-ci-workflows/.github/workflows/design-floor.yml@493a7f5c322219e61245cf17f1fa34de2c35a22b # v1.6.6
+    uses: bookchaowalit/platform-ci-workflows/.github/workflows/design-floor.yml@3c5e72882cb0f65269df2903d38c891004f2cdd9 # v1.6.11
     with:
       build-command: NEXT_TELEMETRY_DISABLED=1 npm run build
 
@@ -69,7 +69,7 @@ jobs:
   deploy:
     needs: [web, security, design-floor, deploy-config]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CD_DEPLOY == 'true'
-    uses: bookchaowalit/platform-ci-workflows/.github/workflows/deploy-vercel.yml@493a7f5c322219e61245cf17f1fa34de2c35a22b # v1.6.6
+    uses: bookchaowalit/platform-ci-workflows/.github/workflows/deploy-vercel.yml@3c5e72882cb0f65269df2903d38c891004f2cdd9 # v1.6.11
     with:
       project-id: ${{ vars.VERCEL_PROJECT_ID }}
       team-id: ${{ vars.VERCEL_TEAM_ID }}

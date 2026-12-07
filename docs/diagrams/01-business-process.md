@@ -30,7 +30,7 @@ flowchart TD
   CIS --> GATE
   CIF --> GATE
   GATE -->|no| SKIP["deploy job skipped: main does not reach production"]
-  GATE -->|yes| VC["deploy job: deploy-vercel.yml v1.6.6: deploy this commit, wait READY, smoke PRODUCTION_URL, rollback hint on failure"]
+  GATE -->|yes| VC["deploy job: deploy-vercel.yml v1.6.11: deploy this commit, wait READY, confirm the production domain serves it, smoke PRODUCTION_URL (2xx only), rollback hint on failure"]
   VC --> SENTRY["runtime: Sentry errors only, scrubbed (DSN empty = off)"]
   VC --> FOOT["home, /privacy, /terms: SiteFooter to privacy, terms, status, contact (404 page has none)"]
 ```
@@ -39,8 +39,8 @@ Sources: `README.md` §Start a new app, §Deploy, §Legal kit, §Checks, `.githu
 
 ข้อเท็จจริงจากโค้ด:
 
-- `ci.yml` pin reusable workflow ทั้งสี่ตัว (`ci-node`, `security`, `design-floor`, `deploy-vercel`) ที่ `v1.6.6` (`493a7f5`) (G1, 2026-12-06); ไฟล์ `ci-node.yml` และ `design-floor.yml` ที่ v1.6.6 เหมือนกับ pin เดิม (v1.1.1, v1.5.11) ทุกไบต์ และ checker ของ design floor pin แยกด้วย `FLOOR_REF` ในไฟล์นั้น จึงไม่มีพฤติกรรมเปลี่ยน
-- production deploy อยู่ใน `ci.yml` job `deploy` (`deploy-vercel.yml` v1.6.6) ซึ่ง `needs: [web, security, design-floor]` และรันเฉพาะ push เข้า `main` ที่ตั้ง `vars.CD_DEPLOY == 'true'`; `vercel.json` ปิด Git auto-deploy ของ `main` ส่วน branch อื่นยังได้ preview ตามปกติ (G2, 2026-12-06)
+- `ci.yml` pin reusable workflow ทั้งสี่ตัว (`ci-node`, `security`, `design-floor`, `deploy-vercel`) ที่ `v1.6.11` (`3c5e728`) (G5, 2026-12-07; ก่อนหน้า `v1.6.6` `493a7f5` ตั้งแต่ G1, 2026-12-06; จาก v1.6.6 ถึง v1.6.11 เปลี่ยนแค่ `deploy-vercel.yml`); ไฟล์ `ci-node.yml` และ `design-floor.yml` ที่ v1.6.6 เหมือนกับ pin เดิม (v1.1.1, v1.5.11) ทุกไบต์ และ checker ของ design floor pin แยกด้วย `FLOOR_REF` ในไฟล์นั้น จึงไม่มีพฤติกรรมเปลี่ยน
+- production deploy อยู่ใน `ci.yml` job `deploy` (`deploy-vercel.yml` v1.6.11) ซึ่ง `needs: [web, security, design-floor]` และรันเฉพาะ push เข้า `main` ที่ตั้ง `vars.CD_DEPLOY == 'true'`; `vercel.json` ปิด Git auto-deploy ของ `main` ส่วน branch อื่นยังได้ preview ตามปกติ (G2, 2026-12-06)
 - repo `web-starter` เองไม่มี Vercel project, deployment, secret หรือ variable (ตรวจ GitHub API 2026-12-06) job `deploy` จึง skip เสมอใน repo นี้
 - `concurrency` ยกเลิก run เก่าเฉพาะ PR: push ใหม่เข้า `main` ไม่ตัด deploy ที่กำลังรัน
 - `lib/legal.ts` และ README §Legal kit: ถ้อยคำเป็น baseline ภาษาง่าย ไม่ใช่คำแนะนำทางกฎหมาย เจ้าของต้อง sign off ถ้อยคำที่ปรับให้แต่ละแอปก่อนเผยแพร่
@@ -65,10 +65,10 @@ flowchart TD
   NEW["Use this template"] --> CFG["set name, theme, PRODUCT.md, legal wording (owner sign-off)"]
   CFG --> VARS["set CD_DEPLOY, VERCEL_PROJECT_ID, VERCEL_TEAM_ID, PRODUCTION_URL, VERCEL_TOKEN"]
   VARS --> PUSH["push to main"]
-  PUSH --> CI["ci-node + security + design-floor, all @v1.6.6"]
+  PUSH --> CI["ci-node + security + design-floor, all @v1.6.11"]
   CI --> FLOOR{"design floor 12/12 on every route?"}
   FLOOR -->|no| RED["CI red: no deploy"]
-  FLOOR -->|yes| DEP["deploy-vercel @v1.6.6: deploy this commit"]
+  FLOOR -->|yes| DEP["deploy-vercel @v1.6.11: deploy this commit, confirm the domain serves it"]
   DEP --> SMOKE{"smoke PRODUCTION_URL 2xx (+ HEALTH_EXPECT)?"}
   SMOKE -->|no| RB["job red + rollback command in summary"]
   SMOKE -->|yes| LIVE["production = this commit"]
@@ -86,7 +86,7 @@ flowchart TD
 | G2 | Vercel deploy เมื่อ push โดยไม่รอ CI → ให้ production deploy รอ `ci.yml` ผ่านหรือไม่ (เช่น ตั้งให้ Vercel รอ check); owner ตัดสิน 2026-11-28: ใช่ เฉพาะ template (แอปเดิมไม่เปลี่ยน): ใช้ `deploy-vercel.yml` ของ platform-ci-workflows (G1 ที่นั่น) ให้ deploy หลังทั้งสาม job ใน `ci.yml` (`web`, `security`, `design-floor`) ผ่านบน push เข้า `main` (ตัวอย่าง caller ใน `deploy-vercel.yml` รอแค่ `web` กับ `security`); ก่อนใช้ต้องปิด Vercel Git auto-deploy ของ `main` (`git.deploymentEnabled.main: false` ใน `vercel.json`) ไม่งั้น push เข้า `main` ยัง deploy ก่อน CI ผ่านและอาจ deploy ซ้ำ | done | claude | `.github/workflows/ci.yml` job `deploy`; `vercel.json`; `README.md` §Deploy (inputs + secret) (2026-12-06) |
 | G3 | As-Is ลากลูกศรจาก `push / PR to main` ไป Vercel ทั้งที่ PR เริ่มแค่ CI ส่วน production deploy มาจาก push เข้า `main` → แยกสองทางเมื่อแก้ diagram ครั้งถัดไป (Codex review 2026-11-28, จดไว้แทนการวาดใหม่ตามที่ owner สั่ง) | done | claude | `.github/workflows/ci.yml`; `README.md:24`; As-Is แยก PR (CI + preview) กับ push เข้า `main` (CI → deploy job) แล้ว 2026-12-06 |
 | G4 | As-Is มีทางจาก push ไป Vercel deploy โดยไม่บอกว่าต้อง import repo เข้า Vercel ก่อน (README ขั้น 7) → ระบุเงื่อนไขบนลูกศร (Codex review 2026-11-28, จดไว้แทนการวาดใหม่ตามที่ owner สั่ง) | done | claude | `README.md:24`; ลูกศร preview ระบุ "repo imported into Vercel (README step 7)" แล้ว 2026-12-06 |
-| G5 | job `deploy` เรียก `deploy-vercel.yml` v1.6.6 ซึ่งยังไม่ยืนยันว่า production domain ชี้ deployment ใหม่, รับ redirect เมื่อไม่ตั้ง `HEALTH_EXPECT` และ rollback hint อาจชี้ build ที่ไม่เคยรับ traffic → pin release ที่แก้แล้วเมื่อ platform-ci-workflows G10–G12 ปิด (Codex review 2026-12-06) | todo | claude | `.github/workflows/ci.yml` job `deploy`; `README.md` §Deploy |
+| G5 | job `deploy` เรียก `deploy-vercel.yml` v1.6.6 ซึ่งยังไม่ยืนยันว่า production domain ชี้ deployment ใหม่, รับ redirect เมื่อไม่ตั้ง `HEALTH_EXPECT` และ rollback hint อาจชี้ build ที่ไม่เคยรับ traffic → pin release ที่แก้แล้วเมื่อ platform-ci-workflows G10–G12 ปิด (Codex review 2026-12-06) → pin `v1.6.11` (`3c5e728`) ทั้งสี่ workflow 2026-12-07; ทดลองกับ web-starter-trial run 47788666678: Confirm production serves it เห็น `web-starter-trial.vercel.app` เสิร์ฟ deployment ใหม่ และ smoke ผ่าน | done | claude | `.github/workflows/ci.yml` job `deploy`; `README.md` §Deploy |
 | G6 | private app ใช้ job `deploy` ไม่ได้ เพราะ `needs: design-floor` แต่ private repo รัน design floor ในเครื่อง → รอ CI design floor บน self-hosted runner ที่มี Chromium (platform-ci-workflows G3) (Codex review 2026-12-06) | todo | claude | `README.md` §Deploy, §Private repo |
 | G7 | แอปทดลอง (G1) เจอสองอย่างที่ README ไม่ได้บอก: ค่าเริ่มต้นของ team ป้องกัน production `*.vercel.app` ด้วย Vercel Authentication จน smoke ได้ 401 และ project ที่สร้างโดยยังไม่เคย deploy ไม่มี framework จน `deploy-vercel.yml` ได้ HTTP 400 `missing_project_settings` → บันทึกใน README §Deploy แล้ว; แก้ที่ต้นทางใน platform-ci-workflows G13 | doing | claude | `README.md` §Deploy (2026-12-07) |
 

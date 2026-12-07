@@ -30,7 +30,7 @@ npm run dev
 
 ## Deploy
 
-`vercel.json` ปิด Git auto-deploy ของ `main` (`git.deploymentEnabled.main: false`) แล้ว job `deploy` ใน `ci.yml` เรียก [`deploy-vercel.yml`](https://github.com/bookchaowalit/platform-ci-workflows/blob/main/.github/workflows/deploy-vercel.yml) v1.6.6 หลัง `web`, `security` และ `design-floor` ผ่านบน push เข้า `main`: สร้าง production deployment ของ commit นั้น รอจน READY แล้ว smoke test ที่ `PRODUCTION_URL` ถ้าล้มจะบอกคำสั่ง rollback ใน job summary
+`vercel.json` ปิด Git auto-deploy ของ `main` (`git.deploymentEnabled.main: false`) แล้ว job `deploy` ใน `ci.yml` เรียก [`deploy-vercel.yml`](https://github.com/bookchaowalit/platform-ci-workflows/blob/main/.github/workflows/deploy-vercel.yml) v1.6.11 หลัง `web`, `security` และ `design-floor` ผ่านบน push เข้า `main`: สร้าง production deployment ของ commit นั้น รอจน READY ยืนยันว่าโดเมนของ `PRODUCTION_URL` เสิร์ฟ deployment ใหม่จริง แล้ว smoke test ที่ `PRODUCTION_URL` (ต้องตอบ 2xx เอง redirect 3xx ถือว่าล้ม) ถ้าล้มจะบอกคำสั่ง rollback ไป deployment ที่ production เสิร์ฟอยู่ก่อน deploy ใน job summary
 
 ถ้ายังไม่ตั้ง `CD_DEPLOY` job `deploy` จะ skip และ `main` จะไม่ขึ้น production เลย; ถ้าตั้ง `CD_DEPLOY=true` แต่ขาดค่าข้างล่าง job `deploy-config` จะแดงก่อนสร้าง deployment แอปใหม่ต้องตั้งใน GitHub repo (Settings → Secrets and variables → Actions):
 
@@ -39,7 +39,7 @@ npm run dev
 | variable | `CD_DEPLOY` | `true` เมื่อพร้อม deploy (ไม่ตั้ง = skip) |
 | variable | `VERCEL_PROJECT_ID` | `prj_...` (Vercel → Project → Settings → General) |
 | variable | `VERCEL_TEAM_ID` | `team_...` หรือว่างถ้าเป็นบัญชีส่วนตัว |
-| variable | `PRODUCTION_URL` | URL production ที่ต้องตอบ 2xx หลัง deploy เช่น `https://example.com/` |
+| variable | `PRODUCTION_URL` | URL production ที่ต้องตอบ 2xx หลัง deploy เช่น `https://example.com/`; host ต้องเป็นโดเมน production ของโปรเจกต์ Vercel นี้ (`<project>.vercel.app` หรือ custom domain ที่ผูกไว้) ไม่งั้น deploy ล้มที่ขั้น Confirm production serves it |
 | variable | `HEALTH_EXPECT` | (ไม่บังคับ) ข้อความที่หน้านั้นต้องมี ว่าง = ตรวจแค่ status |
 | secret | `VERCEL_TOKEN` | Vercel token ที่จำกัด scope แค่ team ของโปรเจกต์ |
 
@@ -53,7 +53,7 @@ repo `web-starter` เองไม่ได้ต่อ Vercel จึงไม�
 
 **Private repo:** job `deploy` ต้องรอ `design-floor` ผ่านใน CI จึงใช้ไม่ได้กับแบบรัน design floor ในเครื่อง (หัวข้อ [Private repo](#private-repo)) จนกว่า CI รัน design floor ได้บน self-hosted runner ที่มี library ของ Chromium (platform-ci-workflows G3) ระหว่างนั้น private app ยัง deploy ผ่าน job นี้ไม่ได้
 
-ข้อจำกัดของ `deploy-vercel.yml` v1.6.6 ที่ยังไม่แก้ (บันทึกเป็น Gap ใน platform-ci-workflows G10–G12): smoke test ไม่ได้ยืนยันว่า production domain ชี้ deployment ใหม่ (เช่น หลัง Instant Rollback ที่ปิด auto-assign), รับ redirect 3xx ถ้าไม่ตั้ง `HEALTH_EXPECT` (ควรตั้งเสมอ) และคำสั่ง rollback อาจชี้ build ที่ไม่เคยรับ traffic
+ข้อจำกัดเดิมของ `deploy-vercel.yml` v1.6.6 (ไม่ยืนยันว่าโดเมน production ชี้ deployment ใหม่, รับ redirect 3xx, rollback hint อาจชี้ build ที่ไม่เคยรับ traffic) แก้แล้วใน v1.6.11 (platform-ci-workflows G10–G12); ยังควรตั้ง `HEALTH_EXPECT` เสมอ เพื่อให้ smoke test ตรวจเนื้อหาของแอปจริง
 
 ## Legal kit (privacy, terms, footer)
 
