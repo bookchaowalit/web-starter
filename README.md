@@ -45,6 +45,12 @@ npm run dev
 
 repo `web-starter` เองไม่ได้ต่อ Vercel จึงไม่ตั้งค่าเหล่านี้ และ job `deploy` จะ skip เสมอ
 
+**ก่อน deploy ครั้งแรก** (เจอตอนทดลองแอป `web-starter-trial`, 2026-12-07):
+
+- Vercel → Project → Settings → Build and Deployment: ตั้ง Framework Preset เป็น **Next.js** ถ้า project ยังไม่เคย deploy (เช่น สร้างผ่าน API/MCP แบบไม่ deploy) ไม่งั้น job `deploy` ได้ HTTP 400 `missing_project_settings`
+- Vercel → Project → Settings → Deployment Protection: ถ้า team ตั้งค่าเริ่มต้นเป็น Vercel Authentication แบบ "All Except Custom Domains" ให้เปลี่ยนเป็น **Standard Protection** หรือใช้ custom domain ไม่งั้น `PRODUCTION_URL` บน `*.vercel.app` ตอบ 401 และ smoke ล้ม
+- `VERCEL_TOKEN`: สร้าง token แยกต่อแอป จำกัด scope แค่ project นั้น ถ้า scope ไม่ถึง job `deploy` ล้มที่ step Record the live deployment ด้วย 403
+
 **Private repo:** job `deploy` ต้องรอ `design-floor` ผ่านใน CI จึงใช้ไม่ได้กับแบบรัน design floor ในเครื่อง (หัวข้อ [Private repo](#private-repo)) จนกว่า CI รัน design floor ได้บน self-hosted runner ที่มี library ของ Chromium (platform-ci-workflows G3) ระหว่างนั้น private app ยัง deploy ผ่าน job นี้ไม่ได้
 
 ข้อจำกัดของ `deploy-vercel.yml` v1.6.6 ที่ยังไม่แก้ (บันทึกเป็น Gap ใน platform-ci-workflows G10–G12): smoke test ไม่ได้ยืนยันว่า production domain ชี้ deployment ใหม่ (เช่น หลัง Instant Rollback ที่ปิด auto-assign), รับ redirect 3xx ถ้าไม่ตั้ง `HEALTH_EXPECT` (ควรตั้งเสมอ) และคำสั่ง rollback อาจชี้ build ที่ไม่เคยรับ traffic
