@@ -2,7 +2,7 @@
 
 web-starter คือ GitHub template สำหรับเริ่มเว็บใหม่ทุกตัวของ owner: Next.js 16 static export ที่ผ่าน design floor ADR-0007, มีฟอนต์ไทย self-hosted, Sentry แบบ scrub, legal kit (privacy / terms) และ CI มาตรฐานตั้งแต่ commit แรก ผู้ใช้คือ owner และ agent ที่สร้างแอปใหม่
 
-Last reviewed: 2026-12-06 · base commit `e84e809`
+Last reviewed: 2026-12-07 · base commit `74f50b6`
 
 ## As-Is (จากโค้ดวันนี้)
 
@@ -87,7 +87,7 @@ flowchart TD
 | G3 | As-Is ลากลูกศรจาก `push / PR to main` ไป Vercel ทั้งที่ PR เริ่มแค่ CI ส่วน production deploy มาจาก push เข้า `main` → แยกสองทางเมื่อแก้ diagram ครั้งถัดไป (Codex review 2026-11-28, จดไว้แทนการวาดใหม่ตามที่ owner สั่ง) | done | claude | `.github/workflows/ci.yml`; `README.md:24`; As-Is แยก PR (CI + preview) กับ push เข้า `main` (CI → deploy job) แล้ว 2026-12-06 |
 | G4 | As-Is มีทางจาก push ไป Vercel deploy โดยไม่บอกว่าต้อง import repo เข้า Vercel ก่อน (README ขั้น 7) → ระบุเงื่อนไขบนลูกศร (Codex review 2026-11-28, จดไว้แทนการวาดใหม่ตามที่ owner สั่ง) | done | claude | `README.md:24`; ลูกศร preview ระบุ "repo imported into Vercel (README step 7)" แล้ว 2026-12-06 |
 | G5 | job `deploy` เรียก `deploy-vercel.yml` v1.6.6 ซึ่งยังไม่ยืนยันว่า production domain ชี้ deployment ใหม่, รับ redirect เมื่อไม่ตั้ง `HEALTH_EXPECT` และ rollback hint อาจชี้ build ที่ไม่เคยรับ traffic → pin release ที่แก้แล้วเมื่อ platform-ci-workflows G10–G12 ปิด (Codex review 2026-12-06) → pin `v1.6.11` (`3c5e728`) ทั้งสี่ workflow 2026-12-07; ทดลองกับ web-starter-trial run 47788666678: Confirm production serves it เห็น `web-starter-trial.vercel.app` เสิร์ฟ deployment ใหม่ และ smoke ผ่าน | done | claude | `.github/workflows/ci.yml` job `deploy`; `README.md` §Deploy |
-| G6 | private app ใช้ job `deploy` ไม่ได้ เพราะ `needs: design-floor` แต่ private repo รัน design floor ในเครื่อง → รอ CI design floor บน self-hosted runner ที่มี Chromium (platform-ci-workflows G3) (Codex review 2026-12-06) | todo | claude | `README.md` §Deploy, §Private repo |
+| G6 | private app ใช้ job `deploy` ไม่ได้ เพราะ `needs: design-floor` แต่ private repo รัน design floor ในเครื่อง → รอ CI design floor บน self-hosted runner ที่มี Chromium (platform-ci-workflows G3) (Codex review 2026-12-06) → แก้แล้ว 2026-12-07: platform-ci-workflows G3 done (runner บน Fedora มี library ของ Chromium, finance-suite-web รัน design floor ใน CI ผ่าน) README §Private repo บอกขั้นตอนเพิ่ม runner และ snippet ให้ทุก job รวม `deploy-config` และ `deploy` ใช้ self-hosted runner | done | claude | `README.md` §Deploy, §Private repo |
 | G7 | แอปทดลอง (G1) เจอสองอย่างที่ README ไม่ได้บอก: ค่าเริ่มต้นของ team ป้องกัน production `*.vercel.app` ด้วย Vercel Authentication จน smoke ได้ 401 และ project ที่สร้างโดยยังไม่เคย deploy ไม่มี framework จน `deploy-vercel.yml` ได้ HTTP 400 `missing_project_settings` → บันทึกใน README §Deploy แล้ว; แก้ที่ต้นทางใน platform-ci-workflows G13 แล้ว (`v1.6.10`: deploy ส่ง `skipAutoDetectionConfirmation=1`) และ web-starter pin `v1.6.11` (G5) 2026-12-07; ส่วน Vercel Authentication เป็นค่าของ team ต้องตั้งเองตาม README | done | claude | `README.md` §Deploy (2026-12-07) |
 
 ## Open questions

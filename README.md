@@ -51,7 +51,7 @@ repo `web-starter` เองไม่ได้ต่อ Vercel จึงไม�
 - Vercel → Project → Settings → Deployment Protection: ถ้า team ตั้งค่าเริ่มต้นเป็น Vercel Authentication แบบ "All Except Custom Domains" ให้เปลี่ยนเป็น **Standard Protection** หรือใช้ custom domain ไม่งั้น `PRODUCTION_URL` บน `*.vercel.app` ตอบ 401 และ smoke ล้ม
 - `VERCEL_TOKEN`: สร้าง token แยกต่อแอป จำกัด scope แค่ project นั้น ถ้า scope ไม่ถึง job `deploy` ล้มที่ step Record the live deployment ด้วย 403
 
-**Private repo:** job `deploy` ต้องรอ `design-floor` ผ่านใน CI จึงใช้ไม่ได้กับแบบรัน design floor ในเครื่อง (หัวข้อ [Private repo](#private-repo)) จนกว่า CI รัน design floor ได้บน self-hosted runner ที่มี library ของ Chromium (platform-ci-workflows G3) ระหว่างนั้น private app ยัง deploy ผ่าน job นี้ไม่ได้
+**Private repo:** ใช้ job `deploy` ได้เหมือนกัน เมื่อย้ายทุก job ไป self-hosted runner ตามหัวข้อ [Private repo](#private-repo) (design floor รันใน CI บน runner นั้นได้ตั้งแต่ 2026-12-07, platform-ci-workflows G3)
 
 ข้อจำกัดเดิมของ `deploy-vercel.yml` v1.6.6 (ไม่ยืนยันว่าโดเมน production ชี้ deployment ใหม่, รับ redirect 3xx, rollback hint อาจชี้ build ที่ไม่เคยรับ traffic) แก้แล้วใน v1.6.11 (platform-ci-workflows G10–G12); ยังควรตั้ง `HEALTH_EXPECT` เสมอ เพื่อให้ smoke test ตรวจเนื้อหาของแอปจริง
 
@@ -90,7 +90,33 @@ UI change ทุกครั้ง: รัน `ui_review.mjs` ที่ 320/375/
 
 ## Private repo
 
-เปลี่ยน job ใน `ci.yml` ไปใช้ self-hosted runner ตาม CI hosting policy และรัน design floor ในเครื่อง (runner ยังไม่มี library ของ Chromium)
+private repo ไม่ใช้ runner ของ GitHub (CI hosting policy) ให้ทำสองอย่าง:
+
+1. ขอ owner เพิ่ม repo เข้า runner บน Fedora: เพิ่มบรรทัด `<ชื่อ>=https://github.com/bookchaowalit/<repo>` ใน `platform-ops-cli` `infra/ci-runner/local/runners.txt` แล้วรัน `run.sh up` ทั้งสอง instance (README ของ `infra/ci-runner`) ถ้าไม่มี runner job จะค้างคิวจนถูกยกเลิก
+2. ให้ทุก job ใน `ci.yml` ใช้ runner นั้น รวม `deploy-config` ที่เขียน `runs-on: ubuntu-24.04` ไว้ image ของ runner มี library ของ Chromium แล้ว design floor จึงใช้ `install-browser-deps: false` ส่วน `deploy` ใช้ได้ตามเดิม (jq, curl มีใน image)
+
+```yaml
+  web:
+    with:
+      runner: '["self-hosted","linux","x64","railway"]'
+      # ...ค่าเดิม
+  security:
+    with:
+      runner: '["self-hosted","linux","x64","railway"]'
+  design-floor:
+    with:
+      runner: '["self-hosted","linux","x64","railway"]'
+      install-browser-deps: false
+      build-command: NEXT_TELEMETRY_DISABLED=1 npm run build
+  deploy-config:
+    runs-on: [self-hosted, linux, x64, railway]
+  deploy:
+    with:
+      runner: '["self-hosted","linux","x64","railway"]'
+      # ...ค่าเดิม
+```
+
+ตัวอย่างที่ใช้จริง: `finance-suite-web` (design floor บน runner นี้ผ่านครั้งแรก 2026-12-07)
 
 ## อัปเดตไฟล์ design-floor
 

@@ -19,9 +19,8 @@ concurrency:
   # half-way (deploy-vercel skips commits that are no longer the tip of main by itself).
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Public repo: GitHub-hosted runners. A private copy of this starter must move these jobs to the
-# self-hosted runners (CI hosting policy) and run the design floor locally until the runner image
-# carries Chromium's libraries.
+# Public repo: GitHub-hosted runners. A private copy of this starter moves every job, deploy
+# included, to the self-hosted runners (CI hosting policy): README "Private repo".
 jobs:
   # Shared Node CI: npm ci, lint, typecheck, Vitest with a line-coverage gate, then the build.
   web:
